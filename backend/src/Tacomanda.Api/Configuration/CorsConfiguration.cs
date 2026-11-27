@@ -3,16 +3,26 @@ using Microsoft.Extensions.Options;
 
 namespace Tacomanda.Api.Configuration;
 
-public sealed class CorsConfiguration : IConfigureOptions<CorsOptions>
+public sealed class CorsConfiguration(IConfiguration configuration)
+    : IConfigureOptions<CorsOptions>
 {
     public void Configure(CorsOptions options)
     {
-        CorsPolicy policy = new CorsPolicyBuilder()
-            .WithOrigins("http://localhost:4200", "http://127.0.0.1:4200")
-            .AllowAnyHeader()
-            .AllowAnyMethod()
-            .Build();
+        List<string> origins =
+        [
+            "http://localhost:4200",
+            "http://127.0.0.1:4200"
+        ];
 
-        options.AddDefaultPolicy(policy);
+        string? frontendUrl = configuration["Cors:FrontendUrl"];
+        if (!string.IsNullOrWhiteSpace(frontendUrl))
+            origins.Add(frontendUrl.TrimEnd('/'));
+
+        options.AddDefaultPolicy(
+            new CorsPolicyBuilder()
+                .WithOrigins(origins.ToArray())
+                .AllowAnyHeader()
+                .AllowAnyMethod()
+                .Build());
     }
 }
